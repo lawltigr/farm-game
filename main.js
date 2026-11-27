@@ -116,13 +116,12 @@ function render(){
     Object.entries(CROPS).forEach(([key, c]) => {
         const locked = c.lvl > level();
         const card = document.createElement('div');
-        card.className = 'seed' + (state.selected === key ? 'sel' : '') + (locked ? 'lock': '');
+        card.className = 'seed' + (state.selected === key ? ' sel' : '') + (locked ? ' lock' : '');
         card.innerHTML = `${locked ? '🔒' : c.emoji} ${c.name} <br>
-            <small>${locked ? 'Level ' + c.lvl : c.seedCost + '🪙 ;' + c.time + 's'}</small>`;
-            card.onpointerdon = () => selectSeed(key);
-            seedsEl.appendChild(card);
-
-    })
+            <small>${locked ? 'Level ' + c.lvl : c.seedCost + '🪙 ; ' + c.time + 's'}</small>`;
+        card.onpointerdown = () => selectSeed(key);
+        seedsEl.appendChild(card);
+    });
     
     document.getElementById('coins').textContent = state.coins;
     document.getElementById('barn').textContent = stored() + ' / ' + state.capacity;
