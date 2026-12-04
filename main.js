@@ -1,5 +1,6 @@
 import {CROPS, GOODS, COOP_TIME, COOP_FEED} from './data.js';
 import {state, save, resetGame} from './state.js';
+import {sfx, isMuted, toggleMute} from './sound.js';
 
 const fieldEl = document.getElementById('field');
 
@@ -21,7 +22,7 @@ function level(){
 function addXp(n){
     const before = level();
     state.xp += n;
-    if (level() > before) showMSG('🎉 Level ' + level() + '!');
+    if (level() > before) showMSG('🎉 Level ' + level() + '!'); sfx.levelUp();
 }
 
 function timeLeft(plot){
@@ -83,6 +84,7 @@ function sell(key, all){
     const n = all ? state.items[key] : 1;
     takeItem(key, n);
     state.coins += GOODS[key].price * n;
+    sfx.sell();
     render();
 }
 
@@ -95,14 +97,17 @@ function tapCoop(){
     if (c.status === 'empty'){
         if((state.items[COOP_FEED] || 0) < 1){
             showMSG('Need ' + GOODS[COOP_FEED].emoji + ' to feed');
+            sfx.error();
             return;
         }
         takeItem(COOP_FEED, 1);
         c.status = 'laying';
         c.at = Date.now();
+        sfx.feed();
     }
     else if (c.status === 'laying' && coopLeft() <= 0){
         if (addItem('egg')){
+            sfx.egg();
             addXp(2);
             c.status = 'empty';
         }
@@ -214,16 +219,20 @@ function tapPlot(i){
     if (!plot){
         const crop = CROPS[state.selected];
         if (crop.lvl > level()) return;
+
         if (state.coins < crop.seedCost) return;
         state.coins -= crop.seedCost;
         state.plots[i] = { crop: state.selected, plantedAt: Date.now() };
+        sfx.plant();
     } else if (timeLeft(plot) <= 0){
+        sfx.harvest();
         // state.plots[i] = null;
         // state.coins += CROPS[plot.crop].price;
         if (addItem(plot.crop)){
             addXp(CROPS[plot.crop].xp);
             state.plots[i] = null;
         }
+        else { sfx.error(); }
     }
     render();
 }
@@ -236,6 +245,14 @@ document.getElementById('reset').onclick = () => {
     if (confirm('Delete all progress?')) resetGame();
 }
 
+const muteBtn = document.getElementById('mute');
+function updateMuteBtn(){muteBtn.textContent = isMuted()? '🔇':'🔈';}
+muteBtn.onclick = () => {
+    toggleMute();
+    updateMuteBtn();
+    sfx.plant();
+};
+updateMuteBtn();
 ensureOrders();
 render();
 const readyCount = state.plots.filter(p => p && timeLeft(p) <= 0).length;
