@@ -11,6 +11,7 @@ function defaultState() {
         animals: {
             chicken: { status: 'empty', at: 0 },
             cow: { status: 'empty', at: 0 },
+            pig: { status: 'empty', at: 0 },
         },
         plots: [null, null, null, null, null, null, null, null, null, null, null, null]
     };
@@ -19,7 +20,15 @@ function defaultState() {
 function load(){
     try{
         const raw = localStorage.getItem(SAVE_KEY);
-        if (raw) return {...defaultState(), ...JSON.parse(raw)};
+        if (raw){
+            const saved = JSON.parse(raw);
+            const base = defaultState();
+            return{
+                ...base,
+                ...saved,
+                animals: { ...base.animals, ...saved.animals },
+            };
+        }
     }
     catch (e){
         console.warn('Save is broken, starting fresh', e);
