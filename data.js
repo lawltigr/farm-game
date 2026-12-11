@@ -6,8 +6,13 @@ export const CROPS = {
 
 export const GOODS = {
     ...CROPS,
-    egg: { name: 'Egg', emoji: '🥚', price: 6 }
+    egg: { name: 'Egg', emoji: '🥚', price: 6 },
+    milk: { name: 'Milk', emoji: '🥛', price: 8 }
 };
 
+export const ANIMALS = {
+    chicken: { name: 'Chicken', emoji: '🐔', feed: 'wheat', product: 'egg', time: 20, lvl: 1, xp: 2 },
+    cow: { name: 'Cow', emoji: '🐄', feed: 'corn', product: 'milk', time: 40, lvl: 3, xp: 4 },
+};
 export const COOP_TIME = 20;
 export const COOP_FEED = 'wheat';

@@ -8,7 +8,10 @@ function defaultState() {
         items: {},
         capacity: 10,
         orders: [],
-        coop: {status: 'empty', at: 0},
+        animals: {
+            chicken: { status: 'empty', at: 0 },
+            cow: { status: 'empty', at: 0 },
+        },
         plots: [null, null, null, null, null, null, null, null, null, null, null, null]
     };
 };

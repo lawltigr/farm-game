@@ -1,4 +1,4 @@
-import {CROPS, GOODS, COOP_TIME, COOP_FEED} from './data.js';
+import {CROPS, GOODS, ANIMALS} from './data.js';
 import {state, save, resetGame} from './state.js';
 import {sfx, isMuted, toggleMute} from './sound.js';
 
@@ -44,7 +44,9 @@ function selectSeed(key){
 
 function genOrder(){
     const pool = Object.keys(CROPS).filter(k=> CROPS[k].lvl <= level());
-    if (level() >= 2) pool.push('egg');
+    Object.values(ANIMALS).forEach(a => {
+        if (a,lvl <= level()) pool.push(a.product);
+    });
     const need = {};
     const kinds = 1 + Math.floor(Math.random()*2);
     for (let j = 0; j < kinds; j++){
@@ -88,28 +90,59 @@ function sell(key, all){
     render();
 }
 
-function coopLeft(){
-    return COOP_TIME - (Date.now() - state.coop.at) / 1000;
+// function coopLeft(){
+//     return COOP_TIME - (Date.now() - state.coop.at) / 1000;
+// }
+
+// function tapCoop(){
+//     const c = state.coop;
+//     if (c.status === 'empty'){
+//         if((state.items[COOP_FEED] || 0) < 1){
+//             showMSG('Need ' + GOODS[COOP_FEED].emoji + ' to feed');
+//             sfx.error();
+//             return;
+//         }
+//         takeItem(COOP_FEED, 1);
+//         c.status = 'laying';
+//         c.at = Date.now();
+//         sfx.feed();
+//     }
+//     else if (c.status === 'laying' && coopLeft() <= 0){
+//         if (addItem('egg')){
+//             sfx.egg();
+//             addXp(2);
+//             c.status = 'empty';
+//         }
+//     }
+//     render();
+// }
+
+function animalLeft(key){
+    return ANIMALS[key].time - (Date.now() - state.animals[key].at) / 1000;
 }
 
-function tapCoop(){
-    const c = state.coop;
-    if (c.status === 'empty'){
-        if((state.items[COOP_FEED] || 0) < 1){
-            showMSG('Need ' + GOODS[COOP_FEED].emoji + ' to feed');
+function tapAnimal(key){
+    const a = ANIMALS[key];
+    const s = state.animals[key];
+    if (a.lvl > level()){ sfx.error(); return; }
+    if (s.status === 'empty'){
+        if ((state.items[a.feed] || 0) < 1){
+            showMSG('Need '+ GOODS[a.feed].emoji + ' to feed');
             sfx.error();
             return;
         }
-        takeItem(COOP_FEED, 1);
-        c.status = 'laying';
-        c.at = Date.now();
+        takeItem(a.feed, 1);
+        s.status = 'busy';
+        s.at = Date.now();
         sfx.feed();
     }
-    else if (c.status === 'laying' && coopLeft() <= 0){
-        if (addItem('egg')){
+    else if (animalLeft(key) <=0 ){
+        if (addItem(a.product)){
             sfx.egg();
-            addXp(2);
-            c.status = 'empty';
+            addXp(a.xp);
+            s.status='empty';
+        }else{
+            sfx.error();
         }
     }
     render();
@@ -154,22 +187,34 @@ function render(){
         ordersEl.appendChild(box);
     })
 
-    const coopEl = document.getElementById('coop');
-    coopEl.innerHTML = '';
-    const c = state.coop;
-    const btn = document.createElement('button');
-    let label;
-    if(c.status === 'empty'){
-        label = 'Feed (1 ' + GOODS[COOP_FEED].emoji + ')';
-    } else if(coopLeft()> 0){
-        label = '🐔 Laying...' + Math.ceil(coopLeft()) + 's';
-        btn.disabled = true;
-    } else{
-        label = '🥚 Collect egg';
-    }
-    btn.textContent = label;
-    btn.onpointerdown = tapCoop;
-    coopEl.appendChild(btn);
+    const animalsEl = document.getElementById('animals');
+    animalsEl.innerHTML = '';
+    Object.entries(ANIMALS).forEach(([key, a]) => {
+        const s = state.animals[key];
+        const row = document.createElement('div');
+        const btn = document.createElement('button'); 
+        let label;
+
+        if (a.lvl > level()){
+            label = '🔒 Level ' + a.lvl;
+            btn.disabled = true;
+        } else if(s.status === 'empty'){
+            label = 'Feed (1 ' + GOODS[a.feed].emoji + ')';
+        } else if(animalLeft(key)> 0){
+            label = 'Busy...' + Math.ceil(animalLeft(key)) + 's';
+            btn.disabled = true;
+        } else{
+            label = 'Collect ' + GOODS[a.product].emoji;
+        }
+        
+        row.textContent = a.emoji + ' ' + a.name + '';
+        btn.textContent = label;
+        btn.onpointerdown = () => tapAnimal(key);
+        row.appendChild(btn);
+        animalsEl.appendChild(row);
+    })
+    
+    
 
     keys.forEach(key => {
         const c = GOODS[key];
