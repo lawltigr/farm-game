@@ -3,6 +3,28 @@ import {state, save, resetGame} from './state.js';
 import {sfx, isMuted, toggleMute} from './sound.js';
 
 const fieldEl = document.getElementById('field');
+const plotRefs = [];
+
+function paintPlot(ref, plot){
+    const { el, plant, timer } = ref;
+    el.classList.remove('ready');
+    el.title = '';
+    timer.textContent = '';
+
+    if (!plot){
+        plant.textContent = '';
+        return;
+    }
+    const left = timeLeft(plot);
+    if (left <= 0){
+        plant.textContent = CROPS[plot.crop].emoji;
+        el.classList.add('ready');
+    } else{
+        plant.textContent = left > CROPS[plot.crop].time / 2 ? '🌱' : '🌿';
+        timer.textContent = Math.ceil(left) + 's';
+        el.title = Math.ceil(left) + 's left';
+    }
+}
 
 function takeItem(key, n){
     state.items[key] = (state.items[key] || 0) - n;
@@ -206,7 +228,7 @@ function render(){
         } else{
             label = 'Collect ' + GOODS[a.product].emoji;
         }
-        
+
         row.textContent = a.emoji + ' ' + a.name + '';
         btn.textContent = label;
         btn.onpointerdown = () => tapAnimal(key);

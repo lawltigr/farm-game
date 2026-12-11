@@ -73,6 +73,9 @@ body{
     max-width: 420px;
 }
 
+.timer:empty { display: none; }
+
+
 @keyframes jump {
     50%{
         transform: translateY(-5px);
