@@ -9,6 +9,8 @@ export const GOODS = {
     egg: { name: 'Egg', emoji: '🥚', price: 6 },
     milk: { name: 'Milk', emoji: '🥛', price: 8 },
     bacon: { name: 'Bacon', emoji: '🥓', price: 6},
+    flour: { name: 'Flour', emoji: '🥣', price: 7 },
+    bread: { name: 'Bread', emoji: '🍞', price: 30 },
 };
 
 export const ANIMALS = {
@@ -16,5 +18,20 @@ export const ANIMALS = {
     cow: { name: 'Cow', emoji: '🐄', feed: 'corn', product: 'milk', time: 40, lvl: 3, xp: 4 },
     pig: { name: 'Pig', emoji: '🐖', feed: 'carrot', product: 'bacon', time: 30, lvl: 2, xp: 3 },
 };
+
+export const MILL_LVL = 2;
+export const MILL_SLOTS = 3;
+
+export const RECIPES = {
+    flour: { 
+        in: { wheat: 2 },
+        out: 'flour', time: 15, xp: 2, lvl: 2
+    },
+    bread: {
+        in: { flour: 2, egg: 1 },
+        out: 'bread', time: 30, xp: 5, lvl: 3
+    },
+};
+
 export const COOP_TIME = 20;
 export const COOP_FEED = 'wheat';

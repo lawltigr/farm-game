@@ -1,4 +1,4 @@
-import {CROPS, GOODS, ANIMALS} from './data.js';
+import {CROPS, GOODS, ANIMALS, RECIPES, MILL_LVL, MILL_SLOTS} from './data.js';
 import {state, save, resetGame} from './state.js';
 import {sfx, isMuted, toggleMute} from './sound.js';
 
@@ -32,7 +32,7 @@ function paintAnimal(key, btn){
     const a = ANIMALS[key];
     const s = state.animals[key];
     btn.disabled = false;
-    if (level > level()){
+    if (a.level > level()){
         btn.textContent = '🔒 Level '+a.lvl;
         btn.disabled = true;
     } else if (s.status === 'empty'){
@@ -63,7 +63,7 @@ function level(){
 function addXp(n){
     const before = level();
     state.xp += n;
-    if (level() > before) showMSG('🎉 Level ' + level() + '!'); sfx.levelUp();
+    if (level() > before) {showMSG('🎉 Level ' + level() + '!'); sfx.levelUp();}
 }
 
 function timeLeft(plot){
@@ -86,7 +86,7 @@ function selectSeed(key){
 function genOrder(){
     const pool = Object.keys(CROPS).filter(k=> CROPS[k].lvl <= level());
     Object.values(ANIMALS).forEach(a => {
-        if (a,lvl <= level()) pool.push(a.product);
+        if (a.lvl <= level()) pool.push(a.product);
     });
     const need = {};
     const kinds = 1 + Math.floor(Math.random()*2);
@@ -157,6 +157,46 @@ function sell(key, all){
 //     }
 //     render();
 // }
+
+const millRefs = [];
+
+function millReadyAt(item){
+    return item.at + RECIPES[item.recipe].time * 1000;
+}
+
+function millLeft(item){
+    return (millReadyAt(item) - Date.now()) / 1000;
+}
+
+function canCraft(key){
+    return Object.entries(RECIPES[key].in).every(([k, n]) => (state.items[k] || 0) >= n);
+}
+
+function queueRecipe(key){
+    const r = RECIPES[key];
+    const q = state.mill.queue;
+    if (MILL_LVL > level() || r.lvl > level()) { sfx.error(); return; }
+    if (q.length >= MILL_SLOTS) { showMSG('Queue is full'); sfx.error(); return; }
+    if (!canCraft(key)) { showMSG('Not enough ingredients'); sfx.error(); return; }
+    for (const [k, n] of Object.entries(r.in)) takeItem(k, n);
+    const last = q[q.length - 1];
+    const at = last ? Math.max(Dtae.now(), millReadyAt(last)) : Date.now();
+    q.push({ recipe: key, at });
+    sfx.feed();
+    render();
+}
+
+function collectMill(){
+    const q = state.mill.queue;
+    const head = q[0];
+    if (!head || millLeft(head) > 0) return;
+    const r = RECIPES[head.recipe];
+    if (!addItem(r.out)) { sfx.error(); return; }
+    q.shift();
+    addXp(r.xp);
+    sfx.egg();
+    render();
+}
 
 function animalLeft(key){
     return ANIMALS[key].time - (Date.now() - state.animals[key].at) / 1000;
@@ -331,5 +371,4 @@ ensureOrders();
 render();
 const readyCount = state.plots.filter(p => p && timeLeft(p) <= 0).length;
 if (readyCount > 0) showMSG('🌾 ' + readyCount + ' crops are ready!');
-setInterval(render, 1000);
 setInterval(tick, 1000);

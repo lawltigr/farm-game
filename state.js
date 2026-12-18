@@ -13,7 +13,8 @@ function defaultState() {
             cow: { status: 'empty', at: 0 },
             pig: { status: 'empty', at: 0 },
         },
-        plots: [null, null, null, null, null, null, null, null, null, null, null, null]
+        plots: [null, null, null, null, null, null, null, null, null, null, null, null],
+        mill: { queue: [] },
     };
 };
 
