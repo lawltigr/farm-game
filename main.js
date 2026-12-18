@@ -5,6 +5,8 @@ import {sfx, isMuted, toggleMute} from './sound.js';
 const fieldEl = document.getElementById('field');
 const plotRefs = [];
 
+const animalRefs = {};
+
 function paintPlot(ref, plot){
     const { el, plant, timer } = ref;
     el.classList.remove('ready');
@@ -23,6 +25,23 @@ function paintPlot(ref, plot){
         plant.textContent = left > CROPS[plot.crop].time / 2 ? '🌱' : '🌿';
         timer.textContent = Math.ceil(left) + 's';
         el.title = Math.ceil(left) + 's left';
+    }
+}
+
+function paintAnimal(key, btn){
+    const a = ANIMALS[key];
+    const s = state.animals[key];
+    btn.disabled = false;
+    if (level > level()){
+        btn.textContent = '🔒 Level '+a.lvl;
+        btn.disabled = true;
+    } else if (s.status === 'empty'){
+        btn.textContent = 'Feed (1 ' + GOODS[a.feed].emoji + ')';
+    } else if(animalLeft(key) > 0){
+        btn.textContent = 'Busy... ' + Math.ceil(animalLeft(key)) + 's';
+        btn.disabled = true;
+    } else{
+        btn.textContent = 'Collect ' + GOODS[a.product].emoji;
     }
 }
 
@@ -212,28 +231,19 @@ function render(){
     const animalsEl = document.getElementById('animals');
     animalsEl.innerHTML = '';
     Object.entries(ANIMALS).forEach(([key, a]) => {
-        const s = state.animals[key];
         const row = document.createElement('div');
         const btn = document.createElement('button'); 
         let label;
 
-        if (a.lvl > level()){
-            label = '🔒 Level ' + a.lvl;
-            btn.disabled = true;
-        } else if(s.status === 'empty'){
-            label = 'Feed (1 ' + GOODS[a.feed].emoji + ')';
-        } else if(animalLeft(key)> 0){
-            label = 'Busy...' + Math.ceil(animalLeft(key)) + 's';
-            btn.disabled = true;
-        } else{
-            label = 'Collect ' + GOODS[a.product].emoji;
-        }
+        
 
         row.textContent = a.emoji + ' ' + a.name + '';
         btn.textContent = label;
         btn.onpointerdown = () => tapAnimal(key);
         row.appendChild(btn);
         animalsEl.appendChild(row);
+        animalRefs[key] = btn;
+        paintAnimal(key, btn);
     })
     
     
@@ -253,6 +263,7 @@ function render(){
         itemsEl.appendChild(row);
     })
     fieldEl.innerHTML = ``;
+    plotRefs.length = 0;
     state.plots.forEach((plot, i) =>{
         const el = document.createElement('div');
         const plant = document.createElement('div');
@@ -261,24 +272,20 @@ function render(){
         timer.className = 'timer';
         plant.className = 'plant';
 
-        if (plot){
-            const left = timeLeft(plot);
-
-            if (left <= 0) {
-                plant.textContent = CROPS[plot.crop].emoji;
-                el.classList.add('ready');
-            } else{
-                plant.textContent = left > CROPS[plot.crop].time / 2 ? '🌱' : '🌿';
-                timer.textContent = Math.ceil(left) + "s";
-                el.title = Math.ceil(left) + "s Left";
-            }
-        }
-        el.appendChild(plant);
-        if (timer.textContent) el.appendChild(timer);
-        el.onclick = () => tapPlot(i);
+        
+        el.append(plant, timer);
+        el.onpointerdown = () => tapPlot(i);
         fieldEl.appendChild(el);
+        const ref = { el, plant, timer };
+        plotRefs.push(ref);
+        paintPlot(ref, plot);
     });
     save();
+}
+
+function tick(){
+    state.plots.forEach((plot, i) => paintPlot(plotRefs[i], plot));
+    Object.keys(ANIMALS).forEach(key => paintAnimal(key, animalRefs[key]));
 }
 
 function tapPlot(i){
@@ -325,3 +332,4 @@ render();
 const readyCount = state.plots.filter(p => p && timeLeft(p) <= 0).length;
 if (readyCount > 0) showMSG('🌾 ' + readyCount + ' crops are ready!');
 setInterval(render, 1000);
+setInterval(tick, 1000);
