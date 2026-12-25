@@ -78,6 +78,12 @@ body{
 .slot{
     min-width: 70px;
     margin: 2px;
+} 
+button {
+    padding: 3px 5px;
+    margin: 3px;
+    border-radius: 10px;
+    border: none;
 }
 
 @keyframes jump {

@@ -53,7 +53,7 @@ function paintAnimal(key, btn){
     const a = ANIMALS[key];
     const s = state.animals[key];
     btn.disabled = false;
-    if (a.level > level()){
+    if (a.lvl > level()){
         btn.textContent = '🔒 Level '+a.lvl;
         btn.disabled = true;
     } else if (s.status === 'empty'){
@@ -109,6 +109,9 @@ function genOrder(){
     Object.values(ANIMALS).forEach(a => {
         if (a.lvl <= level()) pool.push(a.product);
     });
+    Object.values(RECIPES).forEach(r => {
+        if (r.lvl <= level()) pool.push(r.out);
+    });
     const need = {};
     const kinds = 1 + Math.floor(Math.random()*2);
     for (let j = 0; j < kinds; j++){
@@ -120,9 +123,7 @@ function genOrder(){
         value += GOODS[key].price * need[key];
         qty += need[key];
     }
-    Object.values(RECIPES).forEach(r => {
-        if (r.lvl <= level()) pool.push(r.out);
-    });
+    
     return {need, coins: Math.ceil(value * 1.4), xp: qty * 2};
 }
 
@@ -321,7 +322,7 @@ function render(){
             const btn = document.createElement('button');
             const ins = Object.entries(r.in).map(([k, n]) => n + GOODS[k].emoji).join(' + ');
             btn.textContent = ins + ' -> ' + GOODS[r.out].emoji + '(' + r.time + 's)';
-            btn.disables = r.lvl > level() || !canCraft(key);
+            btn.disabled = r.lvl > level() || !canCraft(key);
             btn.onpointerdown = () => queueRecipe(key);
             row.appendChild(btn);
             millEl.appendChild(row);
