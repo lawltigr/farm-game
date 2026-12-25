@@ -75,6 +75,10 @@ body{
 
 .timer:empty { display: none; }
 
+.slot{
+    min-width: 70px;
+    margin: 2px;
+}
 
 @keyframes jump {
     50%{

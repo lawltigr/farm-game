@@ -28,6 +28,27 @@ function paintPlot(ref, plot){
     }
 }
 
+function paintMill(){
+    millRefs.forEach((slot, i) => {
+        const item = state.mill.queue[i];
+        slot.disabled = true;
+
+        if (!item){
+            slot.textContent = '--';
+            return;
+        }
+        const out = GOODS[RECIPES[item.recipe].out].emoji;
+        const left = millLeft(item);
+
+        if (left>0){
+            slot.textContent = out + ' ' + Math.ceil(left) + 's';
+        } else{
+            slot.textContent = out + '✅';
+            slot.disabled = (i !== 0);
+        }
+    })
+}
+
 function paintAnimal(key, btn){
     const a = ANIMALS[key];
     const s = state.animals[key];
@@ -99,6 +120,9 @@ function genOrder(){
         value += GOODS[key].price * need[key];
         qty += need[key];
     }
+    Object.values(RECIPES).forEach(r => {
+        if (r.lvl <= level()) pool.push(r.out);
+    });
     return {need, coins: Math.ceil(value * 1.4), xp: qty * 2};
 }
 
@@ -180,7 +204,7 @@ function queueRecipe(key){
     if (!canCraft(key)) { showMSG('Not enough ingredients'); sfx.error(); return; }
     for (const [k, n] of Object.entries(r.in)) takeItem(k, n);
     const last = q[q.length - 1];
-    const at = last ? Math.max(Dtae.now(), millReadyAt(last)) : Date.now();
+    const at = last ? Math.max(Date.now(), millReadyAt(last)) : Date.now();
     q.push({ recipe: key, at });
     sfx.feed();
     render();
@@ -286,7 +310,35 @@ function render(){
         paintAnimal(key, btn);
     })
     
-    
+    const millEl = document.getElementById('mill');
+    millEl.innerHTML = '';
+    millRefs.length = 0;
+    if (MILL_LVL > level()){
+        millEl.textContent = '🔒 Level' + MILL_LVL;
+    } else{
+        Object.entries(RECIPES).forEach(([key, r]) => {
+            const row = document.createElement('div');
+            const btn = document.createElement('button');
+            const ins = Object.entries(r.in).map(([k, n]) => n + GOODS[k].emoji).join(' + ');
+            btn.textContent = ins + ' -> ' + GOODS[r.out].emoji + '(' + r.time + 's)';
+            btn.disables = r.lvl > level() || !canCraft(key);
+            btn.onpointerdown = () => queueRecipe(key);
+            row.appendChild(btn);
+            millEl.appendChild(row);
+        })
+        const qRow = document.createElement('div');
+        qRow.append('Queue: ');
+        for (let i = 0; i < MILL_SLOTS; i++){
+            const slot = document.createElement('button');
+            slot.className = 'slot';
+            slot.onpointerdown = collectMill;
+            qRow.appendChild(slot);
+            millRefs.push(slot);
+        }
+        millEl.appendChild(qRow);
+    }
+
+    paintMill();
 
     keys.forEach(key => {
         const c = GOODS[key];
@@ -326,6 +378,7 @@ function render(){
 function tick(){
     state.plots.forEach((plot, i) => paintPlot(plotRefs[i], plot));
     Object.keys(ANIMALS).forEach(key => paintAnimal(key, animalRefs[key]));
+    paintMill();
 }
 
 function tapPlot(i){
