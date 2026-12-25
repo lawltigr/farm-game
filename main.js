@@ -297,13 +297,9 @@ function render(){
     animalsEl.innerHTML = '';
     Object.entries(ANIMALS).forEach(([key, a]) => {
         const row = document.createElement('div');
-        const btn = document.createElement('button'); 
-        let label;
-
-        
+        const btn = document.createElement('button');
 
         row.textContent = a.emoji + ' ' + a.name + '';
-        btn.textContent = label;
         btn.onpointerdown = () => tapAnimal(key);
         row.appendChild(btn);
         animalsEl.appendChild(row);
